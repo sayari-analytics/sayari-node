@@ -3,7 +3,7 @@
  */
 
 /**
- * Request made with an unsupported HTTP method.
+ * Resource not found or does not exist.
  */
 export interface NotFoundResponse {
     status: number;

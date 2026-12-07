@@ -76,9 +76,9 @@ export interface Resolution {
      */
     nameMinTokens?: number;
     /**
-     * Specifies the minimum score required to pass, which controls the strictness of the matching threshold. The default value is 77, and tuned for general use-case accuracy. Increase the value for stricter matching, reduce to loosen.
+     * Specifies the minimum score required to pass, which controls the strictness of the matching threshold. The default value is 0, meaning no minimum score filtering is applied. Increase the value for stricter matching.
      */
-    minimumScoreThreshold?: number;
+    minScoreThreshold?: number;
     /**
      * Enables a name search fallback when either the corporate or supplier profiles fails to find a match. When invoked, the fallback will make a call similar to /search/entity on name only. By default set to false.
      */
@@ -96,7 +96,7 @@ export interface Resolution {
      */
     skipPostProcess?: boolean;
     /**
-     * Whether to enable LLM-based data cleaning to remove noise and standardize entity attributes. Defaults to true if not supplied. Set to false to disable LLM cleaning.
+     * Whether to enable LLM-based data cleaning to remove noise and standardize entity attributes. Defaults to false if not supplied. Set to true to enable LLM cleaning.
      */
     enableLlmClean?: boolean;
 }

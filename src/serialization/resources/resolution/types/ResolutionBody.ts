@@ -28,10 +28,7 @@ export const ResolutionBody: core.serialization.ObjectSchema<serializers.Resolut
         nameMinPercentage: core.serialization.property("name_min_percentage", core.serialization.number().optional()),
         nameMinTokens: core.serialization.property("name_min_tokens", core.serialization.number().optional()),
         tags: core.serialization.list(core.serialization.string()).optional(),
-        minimumScoreThreshold: core.serialization.property(
-            "minimum_score_threshold",
-            core.serialization.number().optional(),
-        ),
+        minScoreThreshold: core.serialization.property("min_score_threshold", core.serialization.number().optional()),
         searchFallback: core.serialization.property("search_fallback", core.serialization.boolean().optional()),
         cutoffThreshold: core.serialization.property("cutoff_threshold", core.serialization.number().optional()),
         candidatePoolSize: core.serialization.property("candidate_pool_size", core.serialization.number().optional()),
@@ -54,7 +51,7 @@ export declare namespace ResolutionBody {
         name_min_percentage?: number | null;
         name_min_tokens?: number | null;
         tags?: string[] | null;
-        minimum_score_threshold?: number | null;
+        min_score_threshold?: number | null;
         search_fallback?: boolean | null;
         cutoff_threshold?: number | null;
         candidate_pool_size?: number | null;

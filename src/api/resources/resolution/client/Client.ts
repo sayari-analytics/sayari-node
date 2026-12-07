@@ -78,7 +78,7 @@ export class Resolution {
             profile,
             nameMinPercentage,
             nameMinTokens,
-            minimumScoreThreshold,
+            minScoreThreshold,
             searchFallback,
             cutoffThreshold,
             candidatePoolSize,
@@ -194,8 +194,8 @@ export class Resolution {
             _queryParams["name_min_tokens"] = nameMinTokens.toString();
         }
 
-        if (minimumScoreThreshold != null) {
-            _queryParams["minimum_score_threshold"] = minimumScoreThreshold.toString();
+        if (minScoreThreshold != null) {
+            _queryParams["min_score_threshold"] = minScoreThreshold.toString();
         }
 
         if (searchFallback != null) {
@@ -230,8 +230,8 @@ export class Resolution {
                 Authorization: await this._getAuthorizationHeader(),
                 "X-Fern-Language": "JavaScript",
                 "X-Fern-SDK-Name": "@sayari/sdk",
-                "X-Fern-SDK-Version": "0.1.44",
-                "User-Agent": "@sayari/sdk/0.1.44",
+                "X-Fern-SDK-Version": "0.1.45",
+                "User-Agent": "@sayari/sdk/0.1.45",
                 "X-Fern-Runtime": core.RUNTIME.type,
                 "X-Fern-Runtime-Version": core.RUNTIME.version,
                 ...requestOptions?.headers,
@@ -405,8 +405,8 @@ export class Resolution {
                 Authorization: await this._getAuthorizationHeader(),
                 "X-Fern-Language": "JavaScript",
                 "X-Fern-SDK-Name": "@sayari/sdk",
-                "X-Fern-SDK-Version": "0.1.44",
-                "User-Agent": "@sayari/sdk/0.1.44",
+                "X-Fern-SDK-Version": "0.1.45",
+                "User-Agent": "@sayari/sdk/0.1.45",
                 "X-Fern-Runtime": core.RUNTIME.type,
                 "X-Fern-Runtime-Version": core.RUNTIME.version,
                 ...requestOptions?.headers,
@@ -565,8 +565,8 @@ export class Resolution {
                 Authorization: await this._getAuthorizationHeader(),
                 "X-Fern-Language": "JavaScript",
                 "X-Fern-SDK-Name": "@sayari/sdk",
-                "X-Fern-SDK-Version": "0.1.44",
-                "User-Agent": "@sayari/sdk/0.1.44",
+                "X-Fern-SDK-Version": "0.1.45",
+                "User-Agent": "@sayari/sdk/0.1.45",
                 "X-Fern-Runtime": core.RUNTIME.type,
                 "X-Fern-Runtime-Version": core.RUNTIME.version,
                 ...requestOptions?.headers,
@@ -720,8 +720,8 @@ export class Resolution {
                 Authorization: await this._getAuthorizationHeader(),
                 "X-Fern-Language": "JavaScript",
                 "X-Fern-SDK-Name": "@sayari/sdk",
-                "X-Fern-SDK-Version": "0.1.44",
-                "User-Agent": "@sayari/sdk/0.1.44",
+                "X-Fern-SDK-Version": "0.1.45",
+                "User-Agent": "@sayari/sdk/0.1.45",
                 "X-Fern-Runtime": core.RUNTIME.type,
                 "X-Fern-Runtime-Version": core.RUNTIME.version,
                 ...requestOptions?.headers,
