@@ -31,8 +31,8 @@ export interface ResolutionBody {
     nameMinTokens?: number;
     /** An array of tag labels to associate with each resolved entity */
     tags?: string[];
-    /** Specifies the minimum score required to pass, which controls the strictness of the matching threshold. The default value is 77, and tuned for general use-case accuracy. Increase the value for stricter matching, reduce to loosen. */
-    minimumScoreThreshold?: number;
+    /** Specifies the minimum score required to pass, which controls the strictness of the matching threshold. The default value is 0, meaning no minimum score filtering is applied. Increase the value for stricter matching. */
+    minScoreThreshold?: number;
     /** Enables a name search fallback when either the corporate or supplier profiles fails to find a match. When invoked, the fallback will make a call similar to /search/entity on name only. By default set to false. */
     searchFallback?: boolean;
     /** Specifies the window of similar results returned in the match group. Increase for fewer multiple matches, decrease to open the aperture and allow for more matches. Default is .8 */
