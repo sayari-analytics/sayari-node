@@ -9,9 +9,6 @@ if (process.env.BASE_URL) {
     baseURL = String(process.env.BASE_URL)
 }
 
-expect(clientID).not.toBe('');
-expect(baseURL).not.toBe('');
-
 const client = new SayariClient({
     clientId: clientID,
     clientSecret: clientSecret,
@@ -19,6 +16,11 @@ const client = new SayariClient({
 });
 
 describe("OAuth", () => {
+    beforeAll(() => {
+        expect(clientID).not.toBe('');
+        expect(baseURL).not.toBe('');
+    });
+
     test("entity", async () => {
         const resolution = await client.resolution.resolution({
             name: "Victoria Beckham",

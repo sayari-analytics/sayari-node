@@ -4,9 +4,6 @@ const clientID = String(process.env.CLIENT_ID);
 const clientSecret = String(process.env.CLIENT_SECRET);
 const baseURL = process.env.BASE_URL ||  'https://api.sayari.com'
 
-expect(clientID).not.toBe('');
-expect(baseURL).not.toBe('');
-
 // 5 min timeout
 const longTimeout = 300000
 
@@ -17,6 +14,11 @@ const client = new SayariClient({
 });
 
 describe("SDK", () => {
+    beforeAll(() => {
+        expect(clientID).not.toBe('');
+        expect(baseURL).not.toBe('');
+    });
+
     test("sources", async () => {
         const sources = await client.ontology.getSources();
         expect(sources.data.length).toBeGreaterThanOrEqual(250)
