@@ -41,30 +41,31 @@ export class UndiciStreamWrapper<ReadFormat extends Uint8Array | Uint16Array | U
     public pipe(
         dest: UndiciStreamWrapper<ReadFormat> | WritableStream<ReadFormat>,
     ): UndiciStreamWrapper<ReadFormat> | WritableStream<ReadFormat> {
-        this.on("data", (chunk) => {
+        this.on("data", async (chunk) => {
             if (dest instanceof UndiciStreamWrapper) {
                 dest._write(chunk);
             } else {
                 const writer = dest.getWriter();
-                writer.write(chunk).then(() => writer.releaseLock());
+                await writer.write(chunk);
+                writer.releaseLock();
             }
         });
 
-        this.on("end", () => {
+        this.on("end", async () => {
             if (dest instanceof UndiciStreamWrapper) {
                 dest._end();
             } else {
                 const writer = dest.getWriter();
-                writer.close();
+                await writer.close();
             }
         });
 
-        this.on("error", (error) => {
+        this.on("error", async (error) => {
             if (dest instanceof UndiciStreamWrapper) {
                 dest._error(error);
             } else {
                 const writer = dest.getWriter();
-                writer.abort(error);
+                await writer.abort(error);
             }
         });
 
@@ -80,30 +81,31 @@ export class UndiciStreamWrapper<ReadFormat extends Uint8Array | Uint16Array | U
     }
 
     public unpipe(dest: UndiciStreamWrapper<ReadFormat> | WritableStream): void {
-        this.off("data", (chunk) => {
+        this.off("data", async (chunk) => {
             if (dest instanceof UndiciStreamWrapper) {
                 dest._write(chunk);
             } else {
                 const writer = dest.getWriter();
-                writer.write(chunk).then(() => writer.releaseLock());
+                await writer.write(chunk);
+                writer.releaseLock();
             }
         });
 
-        this.off("end", () => {
+        this.off("end", async () => {
             if (dest instanceof UndiciStreamWrapper) {
                 dest._end();
             } else {
                 const writer = dest.getWriter();
-                writer.close();
+                await writer.close();
             }
         });
 
-        this.off("error", (error) => {
+        this.off("error", async (error) => {
             if (dest instanceof UndiciStreamWrapper) {
                 dest._error(error);
             } else {
                 const writer = dest.getWriter();
-                writer.abort(error);
+                await writer.abort(error);
             }
         });
     }

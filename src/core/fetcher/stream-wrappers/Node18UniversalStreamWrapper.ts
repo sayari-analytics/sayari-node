@@ -48,7 +48,8 @@ export class Node18UniversalStreamWrapper<
                 dest._write(chunk);
             } else if (dest instanceof WritableStream) {
                 const writer = dest.getWriter();
-                writer.write(chunk).then(() => writer.releaseLock());
+                await writer.write(chunk);
+                writer.releaseLock();
             } else {
                 dest.write(chunk);
             }
@@ -59,7 +60,7 @@ export class Node18UniversalStreamWrapper<
                 dest._end();
             } else if (dest instanceof WritableStream) {
                 const writer = dest.getWriter();
-                writer.close();
+                await writer.close();
             } else {
                 dest.end();
             }
@@ -70,7 +71,7 @@ export class Node18UniversalStreamWrapper<
                 dest._error(error);
             } else if (dest instanceof WritableStream) {
                 const writer = dest.getWriter();
-                writer.abort(error);
+                await writer.abort(error);
             } else {
                 dest.destroy(error);
             }
@@ -93,7 +94,8 @@ export class Node18UniversalStreamWrapper<
                 dest._write(chunk);
             } else if (dest instanceof WritableStream) {
                 const writer = dest.getWriter();
-                writer.write(chunk).then(() => writer.releaseLock());
+                await writer.write(chunk);
+                writer.releaseLock();
             } else {
                 dest.write(chunk);
             }
@@ -104,7 +106,7 @@ export class Node18UniversalStreamWrapper<
                 dest._end();
             } else if (dest instanceof WritableStream) {
                 const writer = dest.getWriter();
-                writer.close();
+                await writer.close();
             } else {
                 dest.end();
             }
@@ -115,7 +117,7 @@ export class Node18UniversalStreamWrapper<
                 dest._error(error);
             } else if (dest instanceof WritableStream) {
                 const writer = dest.getWriter();
-                writer.abort(error);
+                await writer.abort(error);
             } else {
                 dest.destroy(error);
             }
