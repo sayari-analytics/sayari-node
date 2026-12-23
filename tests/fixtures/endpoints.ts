@@ -20,6 +20,8 @@ export interface EndpointCase {
     sendsBody: boolean;
     /** False for endpoints that resolve to void and ignore the response body. */
     returnsBody: boolean;
+    /** Route as named by the API definition, e.g. "GET /v1/entity/{id}". */
+    apiRoute: string;
     errors: Record<number, string>;
     invoke: (
         client: SayariClient,
@@ -35,6 +37,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/attribute",
         sendsBody: true,
         returnsBody: true,
+        apiRoute: "POST /v1/attribute",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -70,6 +73,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/attribute/{attributeId}",
         sendsBody: true,
         returnsBody: true,
+        apiRoute: "PATCH /v1/attribute/{attributeId}",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -105,6 +109,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/attribute/{attributeId}",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "DELETE /v1/attribute/{attributeId}",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -128,6 +133,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/oauth/token",
         sendsBody: true,
         returnsBody: true,
+        apiRoute: "POST /oauth/token",
         errors: { 400: "BadRequest", 401: "Unauthorized", 500: "InternalServerError" },
         invoke: (client, opts) =>
             client.auth.getToken(
@@ -145,6 +151,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/entity/{id}",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /v1/entity/{id}",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -179,6 +186,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/entity_summary/{id}",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /v1/entity_summary/{id}",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -196,6 +204,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/usage",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /v1/usage",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -212,6 +221,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/history",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /v1/history",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -228,6 +238,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/metadata",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /metadata",
         errors: { 400: "BadRequest", 401: "Unauthorized", 429: "RateLimitExceeded", 500: "InternalServerError" },
         invoke: (client, opts) => client.metadata.metadata(opts),
     },
@@ -238,6 +249,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/negative_news",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /v1/negative_news",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -262,6 +274,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/notifications/projects/{id}",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /v1/notifications/projects/{id}",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -288,6 +301,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/notifications/resources/{id}",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /v1/notifications/resources/{id}",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -314,6 +328,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/notifications/projects/{projectId}",
         sendsBody: false,
         returnsBody: false,
+        apiRoute: "DELETE /v1/notifications/projects/{project_id}",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -331,6 +346,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/notifications/entity/{entityId}",
         sendsBody: false,
         returnsBody: false,
+        apiRoute: "DELETE /v1/notifications/entity/{entity_id}",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -348,6 +364,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/notifications/resources/{resourceId}",
         sendsBody: false,
         returnsBody: false,
+        apiRoute: "DELETE /v1/notifications/resources/{resource_id}",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -365,6 +382,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/ontology",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /v1/ontology",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -382,6 +400,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/ontology/attributes",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /v1/ontology/attributes",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -405,6 +424,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/ontology/countries",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /v1/ontology/countries",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -428,6 +448,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/ontology/currencies",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /v1/ontology/currencies",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -451,6 +472,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/ontology/entity_types",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /v1/ontology/entity_types",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -474,6 +496,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/ontology/enums",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /v1/ontology/enums",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -497,6 +520,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/hs_codes",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /v1/hs_codes",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -520,6 +544,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/ontology/identifiers",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /v1/ontology/identifiers",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -543,6 +568,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/ontology/languages",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /v1/ontology/languages",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -566,6 +592,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/ontology/regions",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /v1/ontology/regions",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -589,6 +616,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/ontology/relationships",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /v1/ontology/relationships",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -612,6 +640,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/ontology/risk_factors",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /v1/ontology/risk_factors",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -640,6 +669,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/ontology/sources",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /v1/ontology/sources",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -665,6 +695,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/ontology/source_types",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /v1/ontology/source_types",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -688,6 +719,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/projects",
         sendsBody: true,
         returnsBody: true,
+        apiRoute: "POST /v1/projects",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -715,6 +747,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/projects",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /v1/projects",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -739,6 +772,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/projects/{projectId}",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "DELETE /v1/projects/{projectId}",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -756,6 +790,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/projects/{projectId}/entities/create",
         sendsBody: true,
         returnsBody: true,
+        apiRoute: "POST /v1/projects/{project_id}/entities/create",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -789,6 +824,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/projects/{projectId}/entities",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /v1/projects/{project_id}/entities",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -806,6 +842,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/projects/{projectId}/entities/{projectEntityId}",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /v1/projects/{project_id}/entities/{project_entity_id}",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -823,6 +860,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/projects/{projectId}/entities/{projectEntityId}/matches",
         sendsBody: true,
         returnsBody: true,
+        apiRoute: "POST /v1/projects/{project_id}/entities/{project_entity_id}/matches",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -850,6 +888,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/projects/{projectId}/entities/{projectEntityId}/matches",
         sendsBody: true,
         returnsBody: true,
+        apiRoute: "PATCH /v1/projects/{project_id}/entities/{project_entity_id}/matches",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -877,6 +916,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/projects/{projectId}/entities/{projectEntityId}",
         sendsBody: false,
         returnsBody: false,
+        apiRoute: "DELETE /v1/projects/{project_id}/entities/{project_entity_id}",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -894,6 +934,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/projects/{projectId}/entities/{projectEntityId}/matches/{matchId}",
         sendsBody: false,
         returnsBody: false,
+        apiRoute: "DELETE /v1/projects/{project_id}/entities/{project_entity_id}/matches/{match_id}",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -912,6 +953,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/projects/{projectId}/entities/exists",
         sendsBody: true,
         returnsBody: true,
+        apiRoute: "POST /v1/projects/{project_id}/entities/exists",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -939,6 +981,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/projects/{projectId}/entities/save",
         sendsBody: true,
         returnsBody: true,
+        apiRoute: "POST /v1/projects/{project_id}/entities/save",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -968,6 +1011,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/projects/{projectId}/entities/changes/risk",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /v1/projects/{project_id}/entities/changes/risk",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -986,6 +1030,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/projects/{projectId}/entities/{projectEntityId}/changes/risk",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /v1/projects/{project_id}/entities/{project_entity_id}/changes/risk",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -1004,6 +1049,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/projects/{projectId}/entities/changes/risk",
         sendsBody: false,
         returnsBody: false,
+        apiRoute: "DELETE /v1/projects/{project_id}/entities/changes/risk",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -1021,6 +1067,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/projects/{projectId}/entities/{projectEntityId}/changes/risk",
         sendsBody: false,
         returnsBody: false,
+        apiRoute: "DELETE /v1/projects/{project_id}/entities/{project_entity_id}/changes/risk",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -1039,6 +1086,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/projects/{projectId}/entities/{projectEntityId}/supply_chain/upstream",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /v1/projects/{project_id}/entities/{project_entity_id}/supply_chain/upstream",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -1065,6 +1113,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/projects/{projectId}/entities/{projectEntityId}/risk_summary",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /v1/projects/{project_id}/entities/{project_entity_id}/risk_summary",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -1093,6 +1142,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/projects/{projectId}/entities/{projectEntityId}/supply_chain/upstream_summary",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /v1/projects/{project_id}/entities/{project_entity_id}/supply_chain/upstream_summary",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -1118,6 +1168,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/projects/{projectId}/entities/{projectEntityId}/attributes",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /v1/projects/{project_id}/entities/{project_entity_id}/attributes",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -1135,6 +1186,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/projects/{projectId}/entities/{projectEntityId}/attributes",
         sendsBody: true,
         returnsBody: true,
+        apiRoute: "POST /v1/projects/{project_id}/entities/{project_entity_id}/attributes",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -1162,6 +1214,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/projects/{projectId}/entities/{projectEntityId}/attributes/{attributeId}",
         sendsBody: true,
         returnsBody: true,
+        apiRoute: "PUT /v1/projects/{project_id}/entities/{project_entity_id}/attributes/{attribute_id}",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -1190,6 +1243,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/projects/{projectId}/entities/{projectEntityId}/attributes/{attributeId}",
         sendsBody: false,
         returnsBody: false,
+        apiRoute: "DELETE /v1/projects/{project_id}/entities/{project_entity_id}/attributes/{attribute_id}",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -1213,6 +1267,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/projects/{projectId}/entities/{projectEntityId}/supply_chain/snapshots",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /v1/projects/{project_id}/entities/{project_entity_id}/supply_chain/snapshots",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -1231,6 +1286,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/projects/{projectId}/entities/{projectEntityId}/supply_chain/snapshots/{snapshotId}",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /v1/projects/{project_id}/entities/{project_entity_id}/supply_chain/snapshots/{snapshot_id}",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -1254,6 +1310,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/projects/{projectId}/entities/{projectEntityId}/supply_chain/snapshots",
         sendsBody: true,
         returnsBody: true,
+        apiRoute: "POST /v1/projects/{project_id}/entities/{project_entity_id}/supply_chain/snapshots",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -1279,6 +1336,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/projects/{projectId}/entities/{projectEntityId}/supply_chain/snapshots/{snapshotId}",
         sendsBody: false,
         returnsBody: false,
+        apiRoute: "DELETE /v1/projects/{project_id}/entities/{project_entity_id}/supply_chain/snapshots/{snapshot_id}",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -1302,6 +1360,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/record/{id}",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /v1/record/{id}",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -1320,6 +1379,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/resolution",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /v1/resolution",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -1345,6 +1405,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/resolution",
         sendsBody: true,
         returnsBody: true,
+        apiRoute: "POST /v1/resolution",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -1373,6 +1434,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/resolution/persisted/{projectId}",
         sendsBody: true,
         returnsBody: true,
+        apiRoute: "POST /v1/resolution/persisted/{projectId}",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -1400,6 +1462,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/projects/{projectId}/resolutions",
         sendsBody: true,
         returnsBody: true,
+        apiRoute: "POST /v1/projects/{projectId}/resolutions",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -1430,6 +1493,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/resource/entity",
         sendsBody: true,
         returnsBody: true,
+        apiRoute: "POST /v1/resource/entity",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -1460,6 +1524,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/resource/{type}/{resourceId}",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "DELETE /v1/resource/{type}/{resourceId}",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -1477,6 +1542,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/projects/{projectId}/entities/{projectEntityId}/screen",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /v1/projects/{project_id}/entities/{project_entity_id}/screen",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -1505,6 +1571,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/screen",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /v1/screen",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -1531,6 +1598,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/search/entity",
         sendsBody: true,
         returnsBody: true,
+        apiRoute: "POST /v1/search/entity",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -1555,6 +1623,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/search/entity",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /v1/search/entity",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -1579,6 +1648,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/search/record",
         sendsBody: true,
         returnsBody: true,
+        apiRoute: "POST /v1/search/record",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -1603,6 +1673,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/search/record",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /v1/search/record",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -1627,6 +1698,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/supply_chain/upstream/{id}",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /v1/supply_chain/upstream/{id}",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -1653,6 +1725,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/trade/search/shipments",
         sendsBody: true,
         returnsBody: true,
+        apiRoute: "POST /v1/trade/search/shipments",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -1681,6 +1754,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/trade/search/suppliers",
         sendsBody: true,
         returnsBody: true,
+        apiRoute: "POST /v1/trade/search/suppliers",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -1709,6 +1783,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/trade/search/buyers",
         sendsBody: true,
         returnsBody: true,
+        apiRoute: "POST /v1/trade/search/buyers",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -1737,6 +1812,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/traversal/{id}",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /v1/traversal/{id}",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -1763,6 +1839,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/ubo/{id}",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /v1/ubo/{id}",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -1789,6 +1866,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/downstream/{id}",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /v1/downstream/{id}",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -1815,6 +1893,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/watchlist/{id}",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /v1/watchlist/{id}",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
@@ -1841,6 +1920,7 @@ export const ENDPOINTS: EndpointCase[] = [
         path: "/v1/shortest_path",
         sendsBody: false,
         returnsBody: true,
+        apiRoute: "GET /v1/shortest_path",
         errors: {
             400: "BadRequest",
             401: "Unauthorized",
