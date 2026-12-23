@@ -1,24 +1,18 @@
 import { SayariClient } from "../src/index";
+import { describeLive, liveCredentials } from "./helpers/liveCredentials";
 
-var clientID = String(process.env.CLIENT_ID);
-var clientSecret = String(process.env.CLIENT_SECRET);
-var baseURL = 'https://api.sayari.com';
+// Live suite: skipped unless CLIENT_ID and CLIENT_SECRET are set (see helpers/liveCredentials).
+describeLive("OAuth (live API)", () => {
+    let client: SayariClient;
 
-// use BASE_URL if provided
-if (process.env.BASE_URL) {
-    baseURL = String(process.env.BASE_URL)
-}
+    beforeAll(() => {
+        client = new SayariClient({
+            clientId: liveCredentials!.clientId,
+            clientSecret: liveCredentials!.clientSecret,
+            environment: liveCredentials!.baseUrl,
+        });
+    });
 
-expect(clientID).not.toBe('');
-expect(baseURL).not.toBe('');
-
-const client = new SayariClient({
-    clientId: clientID,
-    clientSecret: clientSecret,
-    environment: baseURL
-});
-
-describe("OAuth", () => {
     test("entity", async () => {
         const resolution = await client.resolution.resolution({
             name: "Victoria Beckham",
