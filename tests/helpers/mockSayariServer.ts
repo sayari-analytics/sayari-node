@@ -57,6 +57,8 @@ export class MockSayariServer {
     public readonly requests: RecordedRequest[] = [];
     private server: http.Server | undefined;
     private readonly sockets = new Set<import("net").Socket>();
+    /** Pending response delays, cancelled on stop() so no timer outlives the server. */
+    private readonly delays = new Set<{ timer: NodeJS.Timeout; resolve: () => void }>();
     private tokenResponder: Responder = () => tokenResponse();
     private apiResponder: Responder = () => ({ status: 500, body: errorBody(500, "no responder configured") });
 
@@ -81,6 +83,11 @@ export class MockSayariServer {
     }
 
     async stop(): Promise<void> {
+        for (const delay of this.delays) {
+            clearTimeout(delay.timer);
+            delay.resolve();
+        }
+        this.delays.clear();
         for (const socket of this.sockets) {
             socket.destroy();
         }
@@ -167,7 +174,16 @@ export class MockSayariServer {
         }
 
         if (response.delayMs != null && response.delayMs > 0) {
-            await new Promise((resolve) => setTimeout(resolve, response.delayMs));
+            await new Promise<void>((resolve) => {
+                const delay = {
+                    timer: setTimeout(() => {
+                        this.delays.delete(delay);
+                        resolve();
+                    }, response.delayMs),
+                    resolve,
+                };
+                this.delays.add(delay);
+            });
         }
         if (response.destroySocket) {
             req.socket.destroy();
