@@ -1,22 +1,20 @@
 import { SayariClient } from "../src/index";
-
-const clientID = String(process.env.CLIENT_ID);
-const clientSecret = String(process.env.CLIENT_SECRET);
-const baseURL = process.env.BASE_URL ||  'https://api.sayari.com'
+import { describeLive, liveCredentials } from "./helpers/liveCredentials";
 
 // 5 min timeout
 const longTimeout = 300000
 
-const client = new SayariClient({
-    clientId: clientID,
-    clientSecret: clientSecret,
-    environment: baseURL
-});
+// Live suite: skipped unless CLIENT_ID and CLIENT_SECRET are set (see helpers/liveCredentials).
+// The client is only constructed when credentials exist, so nothing is sent otherwise.
+let client: SayariClient;
 
-describe("SDK", () => {
+describeLive("SDK (live API)", () => {
     beforeAll(() => {
-        expect(clientID).not.toBe('');
-        expect(baseURL).not.toBe('');
+        client = new SayariClient({
+            clientId: liveCredentials!.clientId,
+            clientSecret: liveCredentials!.clientSecret,
+            environment: liveCredentials!.baseUrl,
+        });
     });
 
     test("sources", async () => {
@@ -255,7 +253,7 @@ describe("SDK", () => {
 
     // Test usage
     test("usage", async () => {
-        if (baseURL == 'https://api.sayari.com') {
+        if (liveCredentials!.baseUrl == 'https://api.sayari.com') {
             const usage = await client.info.getUsage()
             expect(usage.usage.entity).toBeGreaterThan(0)
             expect(usage.usage.record).toBeGreaterThan(0)
