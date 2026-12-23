@@ -10,6 +10,7 @@
 import { Sayari, SayariClient, SayariEnvironment, SayariError, SayariTimeoutError } from "../src";
 import { SayariClient as FernClient } from "../src/Client";
 import { ParseError } from "../src/core/schemas/builders/schema-utils/ParseError";
+import { withContainedTimers } from "./helpers/containTimers";
 import { errorBody, installNetworkGuard, MockSayariServer, tokenResponse } from "./helpers/mockSayariServer";
 
 const USAGE_RAW = {
@@ -291,7 +292,7 @@ describe("environment routing", () => {
     test("with only baseUrl set, the token request is routed by environment", async () => {
         // Pins current routing: the OAuth token client is configured from `environment`.
         const client = new SayariClient({ clientId: "c", clientSecret: "s", baseUrl: server.url });
-        const error = await client.info.getUsage().catch((e: unknown) => e);
+        const { result: error } = await withContainedTimers(() => client.info.getUsage().catch((e: unknown) => e));
         expect(error).toBeInstanceOf(SayariError);
         expect((error as Error).message).toBe("Network guard: blocked request to non-mock host api.sayari.com");
         expect(server.requests).toHaveLength(0);
@@ -299,7 +300,7 @@ describe("environment routing", () => {
 
     test("defaults to the production environment when none is given", async () => {
         const client = new SayariClient({ clientId: "c", clientSecret: "s" });
-        const error = await client.info.getUsage().catch((e: unknown) => e);
+        const { result: error } = await withContainedTimers(() => client.info.getUsage().catch((e: unknown) => e));
         expect((error as Error).message).toBe("Network guard: blocked request to non-mock host api.sayari.com");
     });
 
@@ -344,9 +345,11 @@ describe("request options", () => {
         const controller = new AbortController();
         controller.abort();
 
-        const error = await newClient()
-            .info.getUsage({}, { abortSignal: controller.signal })
-            .catch((e: unknown) => e);
+        const { result: error } = await withContainedTimers(() =>
+            newClient()
+                .info.getUsage({}, { abortSignal: controller.signal })
+                .catch((e: unknown) => e),
+        );
 
         expect((error as object).constructor).toBe(SayariError);
         expect((error as Error).message).toBe("The user aborted a request");
@@ -354,17 +357,45 @@ describe("request options", () => {
     });
 
     test("a caller abort while in flight reports the user abort", async () => {
-        server.onApi(() => ({ status: 200, body: USAGE_RAW, delayMs: 1000 }));
-        const controller = new AbortController();
+        server.onApi(() => ({ status: 200, body: USAGE_RAW }));
         const client = newClient();
-        await client.info.getUsage().catch(() => undefined); // warm the token
-        server.onApi(() => ({ status: 200, body: USAGE_RAW, delayMs: 1000 }));
+        await client.info.getUsage(); // warm the token
+        server.onApi(() => ({ status: 200, body: USAGE_RAW, delayMs: 5000 }));
+        const controller = new AbortController();
 
-        const pending = client.info.getUsage({}, { abortSignal: controller.signal, maxRetries: 0 });
-        setTimeout(() => controller.abort(), 30);
-        const error = await pending.catch((e: unknown) => e);
+        const { result: error } = await withContainedTimers(async () => {
+            const pending = client.info
+                .getUsage({}, { abortSignal: controller.signal, maxRetries: 0 })
+                .catch((e: unknown) => e);
+            while (server.apiRequests().length < 2) {
+                await new Promise((r) => setImmediate(r));
+            }
+            controller.abort();
+            return pending;
+        });
 
         expect((error as Error).message).toBe("The user aborted a request");
+    });
+
+    test("leaves the request-timeout timer armed after a failed request (known SDK defect)", async () => {
+        // makeRequest clears its timeout only after fetch resolves. On a transport
+        // failure the 60s timer stays pending, which can keep a short-lived Node
+        // process alive for up to a minute after the error has been thrown.
+        server.onApi(() => ({ status: 200, body: USAGE_RAW }));
+        const client = newClient();
+        await client.info.getUsage(); // warm the token so only the API call runs below
+        server.onApi(() => ({ status: 200, destroySocket: true }));
+
+        const { result: error, pendingTimers } = await withContainedTimers(() =>
+            client.info.getUsage({}, { maxRetries: 0 }).catch((e: unknown) => e),
+        );
+
+        expect(error).toBeInstanceOf(SayariError);
+        expect(pendingTimers).toBe(1);
+
+        server.onApi(() => ({ status: 200, body: USAGE_RAW }));
+        const { pendingTimers: afterSuccess } = await withContainedTimers(() => client.info.getUsage());
+        expect(afterSuccess).toBe(0);
     });
 });
 
