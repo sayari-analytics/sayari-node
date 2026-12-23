@@ -44,7 +44,10 @@ for (const res of fs.readdirSync(resDir).sort()) {
                 return `{${p.replace(/_$/, "")}}`;
             });
         if (tpl.includes("${")) throw new Error("unhandled path expression " + tpl);
-        const returnsBody = /if \(_response\.ok\) \{\s*return serializers\./.test(body);
+    const timeoutMatch = /SayariTimeoutError\(\s*"Timeout exceeded when calling ([^"]+)\.",?\s*\)/.exec(body);
+    if (!timeoutMatch) throw new Error(`no timeout message found for ${res}.${s.name}`);
+    const apiRoute = timeoutMatch[1];
+    const returnsBody = /if \(_response\.ok\) \{\s*return serializers\./.test(body);
         const statuses = [];
         const cre = /case (\d+):\s*throw new Sayari\.(\w+)\(/g;
         let c;
@@ -62,7 +65,7 @@ for (const res of fs.readdirSync(resDir).sort()) {
         const hasBody = /\n {12}body: /.test(body);
         const sig = body.slice(body.indexOf("(") + 1, body.indexOf("): Promise"));
         const paramCount = splitTop(sig).filter((x) => x.trim()).length;
-        out.push({ res, name: s.name, http, tpl, pathParams, statuses, call, hasBody, paramCount, returnsBody });
+        out.push({ res, name: s.name, http, tpl, pathParams, statuses, call, hasBody, paramCount, returnsBody, apiRoute });
     });
 }
 let ts = `/**
@@ -87,6 +90,8 @@ export interface EndpointCase {
     sendsBody: boolean;
     /** False for endpoints that resolve to void and ignore the response body. */
     returnsBody: boolean;
+    /** Route as named by the API definition, e.g. "GET /v1/entity/{id}". */
+    apiRoute: string;
     errors: Record<number, string>;
     invoke: (client: SayariClient, requestOptions: { maxRetries?: number; timeoutInSeconds?: number }) => Promise<unknown>;
 }
@@ -120,6 +125,7 @@ for (const e of out) {
         path: ${JSON.stringify(e.tpl.startsWith("/") ? e.tpl : "/" + e.tpl)},
         sendsBody: ${e.hasBody},
         returnsBody: ${e.returnsBody},
+        apiRoute: ${JSON.stringify(e.apiRoute)},
         errors: { ${e.statuses.map(([s, n]) => `${s}: ${JSON.stringify(n)}`).join(", ")} },
         invoke: (client, opts) => ${prefix}${args.join(", ")}),
     },\n`;

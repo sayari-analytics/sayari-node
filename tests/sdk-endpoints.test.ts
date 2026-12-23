@@ -8,9 +8,11 @@
  *  - that every status the API definition documents maps to its typed error,
  *    carrying the status code and the parsed body;
  *  - that an undocumented status falls back to a plain SayariError;
- *  - that a dropped connection surfaces as a SayariError.
+ *  - that a dropped connection surfaces as a SayariError;
+ *  - that a fetch AbortError (how node-fetch reports timeouts) becomes a
+ *    SayariTimeoutError naming the verb and path.
  */
-import { Sayari, SayariClient, SayariError } from "../src";
+import { Sayari, SayariClient, SayariError, SayariTimeoutError } from "../src";
 import { ParseError } from "../src/core/schemas/builders/schema-utils/ParseError";
 import { ENDPOINTS, EndpointCase } from "./fixtures/endpoints";
 import { errorBody, installNetworkGuard, MockSayariServer, tokenResponse } from "./helpers/mockSayariServer";
@@ -186,5 +188,29 @@ describe.each(ENDPOINTS.map((e) => [label(e), e] as const))("%s", (_name, endpoi
         expect((error as object).constructor).toBe(SayariError);
         expect((error as SayariError).statusCode).toBeUndefined();
         expect((error as SayariError).body).toBeUndefined();
+    });
+
+    test("reports a fetch AbortError as a SayariTimeoutError naming the endpoint", async () => {
+        const guardedFetch = globalThis.fetch;
+        let tokenCalls = 0;
+        const spy = jest.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+            const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
+            // Let the client's own token request through (first call to /oauth/token).
+            if (url.pathname === "/oauth/token" && tokenCalls++ === 0) {
+                return guardedFetch(input, init);
+            }
+            const abort = new Error("The operation was aborted.");
+            abort.name = "AbortError";
+            throw abort;
+        });
+        try {
+            const error = await endpoint.invoke(client, NO_RETRY).catch((e: unknown) => e);
+
+            expect(error).toBeInstanceOf(SayariTimeoutError);
+            expect((error as Error).message).toBe(`Timeout exceeded when calling ${endpoint.apiRoute}.`);
+            expect(endpoint.apiRoute.startsWith(`${endpoint.httpMethod} `)).toBe(true);
+        } finally {
+            spy.mockRestore();
+        }
     });
 });
