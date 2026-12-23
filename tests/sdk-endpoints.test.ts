@@ -15,6 +15,7 @@
 import { Sayari, SayariClient, SayariError, SayariTimeoutError } from "../src";
 import { ParseError } from "../src/core/schemas/builders/schema-utils/ParseError";
 import { ENDPOINTS, EndpointCase } from "./fixtures/endpoints";
+import { withContainedTimers } from "./helpers/containTimers";
 import { errorBody, installNetworkGuard, MockSayariServer, tokenResponse } from "./helpers/mockSayariServer";
 
 const server = new MockSayariServer();
@@ -100,7 +101,9 @@ describe.each(ENDPOINTS.map((e) => [label(e), e] as const))("%s", (_name, endpoi
             const error = (outcome as { error: unknown }).error;
             expect(error).toBeInstanceOf(ParseError);
             expect((error as ParseError).errors.length).toBeGreaterThan(0);
-            expect((error as ParseError).message).toMatch(/Expected (object|list)\. Received 42\.|Missing required key/);
+            expect((error as ParseError).message).toMatch(
+                /Expected (object|list)\. Received 42\.|Missing required key/,
+            );
         } else {
             // Void endpoints resolve on any 2xx and never interpret the body.
             expect(outcome).toEqual({ value: undefined });
@@ -181,7 +184,9 @@ describe.each(ENDPOINTS.map((e) => [label(e), e] as const))("%s", (_name, endpoi
             server.onToken(() => (calls++ === 0 ? tokenResponse() : { status: 200, destroySocket: true }));
         }
 
-        const error = await endpoint.invoke(client, NO_RETRY).catch((e: unknown) => e);
+        const { result: error } = await withContainedTimers(() =>
+            endpoint.invoke(client, NO_RETRY).catch((e: unknown) => e),
+        );
 
         // The exact message depends on the realm the fetch TypeError comes from (see
         // sdk-client.test.ts for message propagation); here we pin the error type.
@@ -204,7 +209,9 @@ describe.each(ENDPOINTS.map((e) => [label(e), e] as const))("%s", (_name, endpoi
             throw abort;
         });
         try {
-            const error = await endpoint.invoke(client, NO_RETRY).catch((e: unknown) => e);
+            const { result: error } = await withContainedTimers(() =>
+                endpoint.invoke(client, NO_RETRY).catch((e: unknown) => e),
+            );
 
             expect(error).toBeInstanceOf(SayariTimeoutError);
             expect((error as Error).message).toBe(`Timeout exceeded when calling ${endpoint.apiRoute}.`);
