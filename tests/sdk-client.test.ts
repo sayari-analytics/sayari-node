@@ -433,7 +433,6 @@ describe("non-JSON and transport failures", () => {
 });
 
 describe("retries (fetch spy + fake timers)", () => {
-    const realFetch = globalThis.fetch;
     let fetchSpy: jest.SpyInstance;
     let apiStatuses: number[];
     let apiCalls: number;
@@ -458,8 +457,7 @@ describe("retries (fetch spy + fake timers)", () => {
 
     afterEach(() => {
         jest.useRealTimers();
-        jest.restoreAllMocks();
-        globalThis.fetch = realFetch;
+        jest.restoreAllMocks(); // restores the guarded fetch installed in beforeAll
     });
 
     async function flush(): Promise<void> {
