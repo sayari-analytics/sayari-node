@@ -1,9 +1,3 @@
-/**
- * Behaviour of the serialisation layer every request and response goes
- * through: wire <-> SDK conversion, validation error paths, and the lenient
- * options (unrecognised keys/enums/union members, skipValidation) that the
- * resource clients rely on when parsing API responses.
- */
 import { serialization as s } from "../src/core";
 import { JsonError } from "../src/core/schemas/builders/schema-utils/JsonError";
 import { ParseError } from "../src/core/schemas/builders/schema-utils/ParseError";

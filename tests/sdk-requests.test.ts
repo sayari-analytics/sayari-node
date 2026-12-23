@@ -1,11 +1,3 @@
-/**
- * Request-shape tests: fully populated requests for the query-heavy endpoints,
- * asserting the exact query string the SDK puts on the wire (keys, casing,
- * scalar vs repeated vs JSON-encoded arrays) and JSON bodies, plus success
- * fixtures that check snake_case -> camelCase response parsing.
- *
- * Runs against the local mock server; no credentials are used.
- */
 import { Sayari, SayariClient } from "../src";
 import { installNetworkGuard, MockSayariServer, RecordedRequest } from "./helpers/mockSayariServer";
 
@@ -30,14 +22,12 @@ beforeEach(() => {
     client = new SayariClient({ clientId: "c", clientSecret: "s", environment: server.url });
 });
 
-/** Sends the call, ignoring response validation, and returns the recorded request. */
-async function capture(call: () => Promise<unknown>): Promise<RecordedRequest> {
+async function captureRequest(call: () => Promise<unknown>): Promise<RecordedRequest> {
     await call().catch(() => undefined);
     return server.lastApiRequest();
 }
 
-/** Query string as sorted [key, value] pairs, preserving repeated keys. */
-function queryPairs(req: RecordedRequest): [string, string][] {
+function sortedQueryPairs(req: RecordedRequest): [string, string][] {
     return Array.from(req.query.entries()).sort(([a, av], [b, bv]) =>
         a === b ? av.localeCompare(bv) : a.localeCompare(b),
     );
@@ -49,7 +39,7 @@ function sorted(pairs: [string, string][]): [string, string][] {
 
 describe("entity.getEntity", () => {
     test("serialises every pagination and relationship filter", async () => {
-        const req = await capture(() =>
+        const req = await captureRequest(() =>
             client.entity.getEntity("ent/1", {
                 attributesAdditionalInformationNext: "ai-n",
                 attributesAdditionalInformationPrev: "ai-p",
@@ -104,7 +94,7 @@ describe("entity.getEntity", () => {
 
         expect(req.method).toBe("GET");
         expect(req.path).toBe("/v1/entity/ent%2F1");
-        expect(queryPairs(req)).toEqual(
+        expect(sortedQueryPairs(req)).toEqual(
             sorted([
                 ["attributes.additional_information.next", "ai-n"],
                 ["attributes.additional_information.prev", "ai-p"],
@@ -162,7 +152,7 @@ describe("entity.getEntity", () => {
     });
 
     test("accepts scalar forms of the multi-valued filters", async () => {
-        const req = await capture(() =>
+        const req = await captureRequest(() =>
             client.entity.getEntity("e", {
                 relationshipsCountry: "USA",
                 relationshipsArrivalCountry: "CHN",
@@ -170,7 +160,7 @@ describe("entity.getEntity", () => {
                 relationshipsPartnerRisk: "acea_default_list",
             }),
         );
-        expect(queryPairs(req)).toEqual(
+        expect(sortedQueryPairs(req)).toEqual(
             sorted([
                 ["relationships.country", "USA"],
                 ["relationships.arrivalCountry", "CHN"],
@@ -188,9 +178,9 @@ describe("entity.getEntity", () => {
     });
 
     test("sends no query string when no options are given", async () => {
-        const req = await capture(() => client.entity.entitySummary("abc"));
+        const req = await captureRequest(() => client.entity.entitySummary("abc"));
         expect(req.path).toBe("/v1/entity_summary/abc");
-        expect(queryPairs(req)).toEqual([]);
+        expect(sortedQueryPairs(req)).toEqual([]);
     });
 });
 
@@ -266,17 +256,17 @@ describe.each([
     ["watchlist", "/v1/watchlist/root%201"],
 ] as const)("traversal.%s", (method, path) => {
     test("serialises every traversal filter", async () => {
-        const req = await capture(() => client.traversal[method]("root 1", FULL_TRAVERSAL));
+        const req = await captureRequest(() => client.traversal[method]("root 1", FULL_TRAVERSAL));
         expect(req.method).toBe("GET");
         expect(req.path).toBe(path);
-        expect(queryPairs(req)).toEqual(FULL_TRAVERSAL_QUERY);
+        expect(sortedQueryPairs(req)).toEqual(FULL_TRAVERSAL_QUERY);
     });
 
     test("accepts scalar relationships/countries/types", async () => {
-        const req = await capture(() =>
+        const req = await captureRequest(() =>
             client.traversal[method]("r", { relationships: "has_shareholder", countries: "DEU", types: "vessel" }),
         );
-        expect(queryPairs(req)).toEqual(
+        expect(sortedQueryPairs(req)).toEqual(
             sorted([
                 ["relationships", "has_shareholder"],
                 ["countries", "DEU"],
@@ -294,7 +284,9 @@ describe("traversal.shortestPath", () => {
         ],
         ["only", ["only"]],
     ] as const)("repeats the entities parameter (%j)", async (entities, expected) => {
-        const req = await capture(() => client.traversal.shortestPath({ entities: entities as string | string[] }));
+        const req = await captureRequest(() =>
+            client.traversal.shortestPath({ entities: entities as string | string[] }),
+        );
         expect(req.path).toBe("/v1/shortest_path");
         expect(req.query.getAll("entities")).toEqual(expected);
     });
@@ -302,7 +294,7 @@ describe("traversal.shortestPath", () => {
 
 describe("search", () => {
     test("searchEntityGet serialises query, fields and flags", async () => {
-        const req = await capture(() =>
+        const req = await captureRequest(() =>
             client.search.searchEntityGet({
                 q: "acme corp",
                 limit: 5,
@@ -315,7 +307,7 @@ describe("search", () => {
         );
         expect(req.method).toBe("GET");
         expect(req.path).toBe("/v1/search/entity");
-        expect(queryPairs(req)).toEqual(
+        expect(sortedQueryPairs(req)).toEqual(
             sorted([
                 ["q", "acme corp"],
                 ["limit", "5"],
@@ -330,16 +322,16 @@ describe("search", () => {
     });
 
     test("searchEntityGet accepts a single field", async () => {
-        const req = await capture(() => client.search.searchEntityGet({ q: "x", fields: "address" }));
+        const req = await captureRequest(() => client.search.searchEntityGet({ q: "x", fields: "address" }));
         expect(req.query.getAll("fields")).toEqual(["address"]);
     });
 
     test("searchRecordGet serialises query and flags", async () => {
-        const req = await capture(() =>
+        const req = await captureRequest(() =>
             client.search.searchRecordGet({ q: "rec", limit: 1, offset: 2, facets: false, advanced: true }),
         );
         expect(req.path).toBe("/v1/search/record");
-        expect(queryPairs(req)).toEqual(
+        expect(sortedQueryPairs(req)).toEqual(
             sorted([
                 ["q", "rec"],
                 ["limit", "1"],
@@ -351,7 +343,7 @@ describe("search", () => {
     });
 
     test("searchEntity POSTs the search body and pages via query", async () => {
-        const req = await capture(() =>
+        const req = await captureRequest(() =>
             client.search.searchEntity({
                 limit: 3,
                 offset: 6,
@@ -364,7 +356,7 @@ describe("search", () => {
         );
         expect(req.method).toBe("POST");
         expect(req.path).toBe("/v1/search/entity");
-        expect(queryPairs(req)).toEqual(
+        expect(sortedQueryPairs(req)).toEqual(
             sorted([
                 ["limit", "3"],
                 ["offset", "6"],
@@ -374,12 +366,12 @@ describe("search", () => {
     });
 
     test("searchRecord POSTs the search body and pages via query", async () => {
-        const req = await capture(() =>
+        const req = await captureRequest(() =>
             client.search.searchRecord({ limit: 1, offset: 2, q: "deed", facets: false, advanced: true }),
         );
         expect(req.method).toBe("POST");
         expect(req.path).toBe("/v1/search/record");
-        expect(queryPairs(req)).toEqual(
+        expect(sortedQueryPairs(req)).toEqual(
             sorted([
                 ["limit", "1"],
                 ["offset", "2"],
@@ -395,12 +387,12 @@ describe("trade", () => {
         ["searchSuppliers", "/v1/trade/search/suppliers"],
         ["searchBuyers", "/v1/trade/search/buyers"],
     ] as const)("%s POSTs the query body with paging in the query string", async (m, path) => {
-        const req = await capture(() =>
+        const req = await captureRequest(() =>
             client.trade[m]({ limit: 2, offset: 4, q: "steel", filter: { hsCode: ["7208"], buyerName: ["Acme"] } }),
         );
         expect(req.method).toBe("POST");
         expect(req.path).toBe(path);
-        expect(queryPairs(req)).toEqual(
+        expect(sortedQueryPairs(req)).toEqual(
             sorted([
                 ["limit", "2"],
                 ["offset", "4"],
@@ -412,7 +404,7 @@ describe("trade", () => {
 
 describe("resolution", () => {
     test("resolution serialises every attribute and tuning parameter", async () => {
-        const req = await capture(() =>
+        const req = await captureRequest(() =>
             client.resolution.resolution({
                 limit: 5,
                 offset: 1,
@@ -438,7 +430,7 @@ describe("resolution", () => {
         );
         expect(req.method).toBe("GET");
         expect(req.path).toBe("/v1/resolution");
-        expect(queryPairs(req)).toEqual(
+        expect(sortedQueryPairs(req)).toEqual(
             sorted([
                 ["limit", "5"],
                 ["offset", "1"],
@@ -469,7 +461,7 @@ describe("resolution", () => {
     });
 
     test("resolution accepts scalar forms of every multi-valued attribute", async () => {
-        const req = await capture(() =>
+        const req = await captureRequest(() =>
             client.resolution.resolution({
                 name: "Acme",
                 address: "1 Main St",
@@ -482,7 +474,7 @@ describe("resolution", () => {
                 type: "company",
             }),
         );
-        expect(queryPairs(req)).toEqual(
+        expect(sortedQueryPairs(req)).toEqual(
             sorted([
                 ["name", "Acme"],
                 ["address", "1 Main St"],
@@ -541,7 +533,7 @@ describe("resolution", () => {
     });
 
     test("resolutionPost sends attributes as the body and options in the query", async () => {
-        const req = await capture(() =>
+        const req = await captureRequest(() =>
             client.resolution.resolutionPost({
                 limit: 1,
                 offset: 2,
@@ -551,7 +543,7 @@ describe("resolution", () => {
         );
         expect(req.method).toBe("POST");
         expect(req.path).toBe("/v1/resolution");
-        expect(queryPairs(req)).toEqual(
+        expect(sortedQueryPairs(req)).toEqual(
             sorted([
                 ["limit", "1"],
                 ["offset", "2"],
@@ -562,12 +554,12 @@ describe("resolution", () => {
     });
 
     test("resolutionPersisted targets the project and pages via query", async () => {
-        const req = await capture(() =>
+        const req = await captureRequest(() =>
             client.resolution.resolutionPersisted("proj 1", { limit: 3, offset: 9, body: { name: ["Acme"] } }),
         );
         expect(req.method).toBe("POST");
         expect(req.path).toBe("/v1/resolution/persisted/proj%201");
-        expect(queryPairs(req)).toEqual(
+        expect(sortedQueryPairs(req)).toEqual(
             sorted([
                 ["limit", "3"],
                 ["offset", "9"],
@@ -623,19 +615,21 @@ const SUPPLY_CHAIN_QUERY: [string, string][] = sorted([
 
 describe("supply chain", () => {
     test("supplyChain.upstreamTradeTraversal JSON-encodes list filters", async () => {
-        const req = await capture(() => client.supplyChain.upstreamTradeTraversal("ent", SUPPLY_CHAIN_FILTERS));
+        const req = await captureRequest(() => client.supplyChain.upstreamTradeTraversal("ent", SUPPLY_CHAIN_FILTERS));
         expect(req.path).toBe("/v1/supply_chain/upstream/ent");
-        expect(queryPairs(req)).toEqual(SUPPLY_CHAIN_QUERY);
+        expect(sortedQueryPairs(req)).toEqual(SUPPLY_CHAIN_QUERY);
     });
 
     test("projectEntity.projectEntitySupplyChain JSON-encodes list filters", async () => {
-        const req = await capture(() => client.projectEntity.projectEntitySupplyChain("p", "e", SUPPLY_CHAIN_FILTERS));
+        const req = await captureRequest(() =>
+            client.projectEntity.projectEntitySupplyChain("p", "e", SUPPLY_CHAIN_FILTERS),
+        );
         expect(req.path).toBe("/v1/projects/p/entities/e/supply_chain/upstream");
-        expect(queryPairs(req)).toEqual(SUPPLY_CHAIN_QUERY);
+        expect(sortedQueryPairs(req)).toEqual(SUPPLY_CHAIN_QUERY);
     });
 
     test("projectEntity.projectEntitySupplyChainSummary serialises its filters", async () => {
-        const req = await capture(() =>
+        const req = await captureRequest(() =>
             client.projectEntity.projectEntitySupplyChainSummary("p", "e", {
                 product: ["8536"],
                 notProduct: ["8537"],
@@ -652,7 +646,7 @@ describe("supply chain", () => {
             }),
         );
         expect(req.path).toBe("/v1/projects/p/entities/e/supply_chain/upstream_summary");
-        expect(queryPairs(req)).toEqual(
+        expect(sortedQueryPairs(req)).toEqual(
             sorted([
                 ["product", '["8536"]'],
                 ["-product", '["8537"]'],
@@ -695,9 +689,9 @@ describe("projects", () => {
             "/v1/projects/p/entities/e/changes/risk",
         ],
     ])("%s serialises paging, sort and filters", async (_m, call, path) => {
-        const req = await capture(call);
+        const req = await captureRequest(call);
         expect(req.path).toBe(path);
-        expect(queryPairs(req)).toEqual(
+        expect(sortedQueryPairs(req)).toEqual(
             sorted([
                 ["limit", "10"],
                 ["next", "n1"],
@@ -712,7 +706,7 @@ describe("projects", () => {
     });
 
     test("getProjects serialises paging and filters", async () => {
-        const req = await capture(() =>
+        const req = await captureRequest(() =>
             client.project.getProjects({
                 next: "n",
                 prev: "p",
@@ -722,7 +716,7 @@ describe("projects", () => {
             }),
         );
         expect(req.path).toBe("/v1/projects");
-        expect(queryPairs(req)).toEqual(
+        expect(sortedQueryPairs(req)).toEqual(
             sorted([
                 ["next", "n"],
                 ["prev", "p"],
@@ -734,7 +728,7 @@ describe("projects", () => {
     });
 
     test("getProjectEntities serialises the filter object", async () => {
-        const req = await capture(() =>
+        const req = await captureRequest(() =>
             client.projectEntity.getProjectEntities("p", {
                 limit: 2,
                 next: "n",
@@ -743,7 +737,7 @@ describe("projects", () => {
             }),
         );
         expect(req.path).toBe("/v1/projects/p/entities");
-        expect(queryPairs(req)).toEqual(
+        expect(sortedQueryPairs(req)).toEqual(
             sorted([
                 ["limit", "2"],
                 ["next", "n"],
@@ -755,11 +749,11 @@ describe("projects", () => {
     });
 
     test("notifications.projectNotifications serialises paging and sort", async () => {
-        const req = await capture(() =>
+        const req = await captureRequest(() =>
             client.notifications.projectNotifications("p", { limit: 1, offset: 2, sort: "-date" }),
         );
         expect(req.path).toBe("/v1/notifications/projects/p");
-        expect(queryPairs(req)).toEqual(
+        expect(sortedQueryPairs(req)).toEqual(
             sorted([
                 ["limit", "1"],
                 ["offset", "2"],
@@ -769,8 +763,10 @@ describe("projects", () => {
     });
 
     test("notifications.resourceNotifications serialises paging", async () => {
-        const req = await capture(() => client.notifications.resourceNotifications("res 1", { limit: 7, offset: 14 }));
-        expect(queryPairs(req)).toEqual(
+        const req = await captureRequest(() =>
+            client.notifications.resourceNotifications("res 1", { limit: 7, offset: 14 }),
+        );
+        expect(sortedQueryPairs(req)).toEqual(
             sorted([
                 ["limit", "7"],
                 ["offset", "14"],
@@ -835,13 +831,13 @@ describe("ontology", () => {
             '["registry"]',
         ],
     ] as const)("%s JSON-encodes its id filter", async (_m, path, call, key, value) => {
-        const req = await capture(call as () => Promise<unknown>);
+        const req = await captureRequest(call as () => Promise<unknown>);
         expect(req.path).toBe(path);
-        expect(queryPairs(req)).toEqual([[key, value]]);
+        expect(sortedQueryPairs(req)).toEqual([[key, value]]);
     });
 
     test("getRiskFactors serialises every filter", async () => {
-        const req = await capture(() =>
+        const req = await captureRequest(() =>
             client.ontology.getRiskFactors({
                 id: ["acea_default_list"],
                 riskCategory: ["adverse_media"],
@@ -852,7 +848,7 @@ describe("ontology", () => {
             }),
         );
         expect(req.path).toBe("/v1/ontology/risk_factors");
-        expect(queryPairs(req)).toEqual(
+        expect(sortedQueryPairs(req)).toEqual(
             sorted([
                 ["id", '["acea_default_list"]'],
                 ["risk_category", '["adverse_media"]'],
@@ -865,11 +861,11 @@ describe("ontology", () => {
     });
 
     test("getSources serialises every filter", async () => {
-        const req = await capture(() =>
+        const req = await captureRequest(() =>
             client.ontology.getSources({ id: ["s1"], country: ["USA"], sourceType: ["registry"] }),
         );
         expect(req.path).toBe("/v1/ontology/sources");
-        expect(queryPairs(req)).toEqual(
+        expect(sortedQueryPairs(req)).toEqual(
             sorted([
                 ["id", '["s1"]'],
                 ["country", '["USA"]'],
@@ -881,7 +877,7 @@ describe("ontology", () => {
 
 describe("misc GET endpoints", () => {
     test("info.getHistory repeats events and serialises paging", async () => {
-        const req = await capture(() =>
+        const req = await captureRequest(() =>
             client.info.getHistory({
                 events: ["/v1/entity", "/v1/search"],
                 from: "2024-01-01",
@@ -891,7 +887,7 @@ describe("misc GET endpoints", () => {
             }),
         );
         expect(req.path).toBe("/v1/history");
-        expect(queryPairs(req)).toEqual(
+        expect(sortedQueryPairs(req)).toEqual(
             sorted([
                 ["events", "/v1/entity"],
                 ["events", "/v1/search"],
@@ -904,14 +900,16 @@ describe("misc GET endpoints", () => {
     });
 
     test("info.getHistory accepts a single event", async () => {
-        const req = await capture(() => client.info.getHistory({ events: "/v1/entity" }));
+        const req = await captureRequest(() => client.info.getHistory({ events: "/v1/entity" }));
         expect(req.query.getAll("events")).toEqual(["/v1/entity"]);
     });
 
     test("record.getRecord keeps a pre-encoded id and serialises reference paging", async () => {
-        const req = await capture(() => client.record.getRecord("a/b", { referencesLimit: 3, referencesOffset: 6 }));
+        const req = await captureRequest(() =>
+            client.record.getRecord("a/b", { referencesLimit: 3, referencesOffset: 6 }),
+        );
         expect(req.path).toBe("/v1/record/a%2Fb");
-        expect(queryPairs(req)).toEqual(
+        expect(sortedQueryPairs(req)).toEqual(
             sorted([
                 ["references.limit", "3"],
                 ["references.offset", "6"],
@@ -920,8 +918,10 @@ describe("misc GET endpoints", () => {
     });
 
     test("screen.screen serialises type and release name", async () => {
-        const req = await capture(() => client.screen.screen("p", "e", { type: "sanctions", releaseName: "2024-01" }));
-        expect(queryPairs(req)).toEqual(
+        const req = await captureRequest(() =>
+            client.screen.screen("p", "e", { type: "sanctions", releaseName: "2024-01" }),
+        );
+        expect(sortedQueryPairs(req)).toEqual(
             sorted([
                 ["type", "sanctions"],
                 ["release_name", "2024-01"],
@@ -930,10 +930,10 @@ describe("misc GET endpoints", () => {
     });
 
     test("screenByName.screenByName serialises name, type and release name", async () => {
-        const req = await capture(() =>
+        const req = await captureRequest(() =>
             client.screenByName.screenByName({ name: "Acme", type: "pep", releaseName: "r1" }),
         );
-        expect(queryPairs(req)).toEqual(
+        expect(sortedQueryPairs(req)).toEqual(
             sorted([
                 ["name", "Acme"],
                 ["type", "pep"],
@@ -943,11 +943,11 @@ describe("misc GET endpoints", () => {
     });
 
     test("negativeNews.negativeNews serialises name, topic and until", async () => {
-        const req = await capture(() =>
+        const req = await captureRequest(() =>
             client.negativeNews.negativeNews({ name: "Acme", topic: "cybersecurity", until: "2024-01-01" }),
         );
         expect(req.path).toBe("/v1/negative_news");
-        expect(queryPairs(req)).toEqual(
+        expect(sortedQueryPairs(req)).toEqual(
             sorted([
                 ["name", "Acme"],
                 ["topic", "cybersecurity"],
@@ -957,14 +957,14 @@ describe("misc GET endpoints", () => {
     });
 
     test("projectEntity.createProjectEntity sends enable_llm_clean and the body", async () => {
-        const req = await capture(() =>
+        const req = await captureRequest(() =>
             client.projectEntity.createProjectEntity("p", {
                 enableLlmClean: true,
                 body: { profile: "corporate", attributes: { name: ["VTB Bank"], country: ["RUS"] } },
             }),
         );
         expect(req.method).toBe("POST");
-        expect(queryPairs(req)).toEqual([["enable_llm_clean", "true"]]);
+        expect(sortedQueryPairs(req)).toEqual([["enable_llm_clean", "true"]]);
         expect(req.json).toEqual({ profile: "corporate", attributes: { name: ["VTB Bank"], country: ["RUS"] } });
     });
 });

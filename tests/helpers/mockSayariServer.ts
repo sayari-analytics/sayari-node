@@ -1,21 +1,13 @@
-/**
- * A real HTTP server on 127.0.0.1 that stands in for the Sayari API.
- *
- * The SDK under test talks to it with its normal fetch pipeline, so URL
- * joining, query serialisation, headers, JSON bodies, retries and timeouts are
- * exercised for real. No Sayari credentials are needed or used.
- */
 import http from "http";
 import { AddressInfo } from "net";
 
 export interface RecordedRequest {
     method: string;
-    /** Path without query string, still percent-encoded as sent on the wire. */
+    /** Without the query string, still percent-encoded as sent on the wire. */
     path: string;
     query: URLSearchParams;
     headers: http.IncomingHttpHeaders;
     rawBody: string;
-    /** Parsed JSON body, or undefined when the body is empty. */
     json: unknown;
 }
 
@@ -24,9 +16,7 @@ export interface MockResponse {
     /** Objects/arrays/numbers are JSON-encoded; strings are sent verbatim. */
     body?: unknown;
     headers?: Record<string, string>;
-    /** Delay before responding, in milliseconds. */
     delayMs?: number;
-    /** Destroy the socket without responding, simulating a network failure. */
     destroySocket?: boolean;
 }
 
@@ -57,7 +47,7 @@ export class MockSayariServer {
     public readonly requests: RecordedRequest[] = [];
     private server: http.Server | undefined;
     private readonly sockets = new Set<import("net").Socket>();
-    /** Pending response delays, cancelled on stop() so no timer outlives the server. */
+    /** Cancelled on stop() so no timer outlives the server. */
     private readonly delays = new Set<{ timer: NodeJS.Timeout; resolve: () => void }>();
     private tokenResponder: Responder = () => tokenResponse();
     private apiResponder: Responder = () => ({ status: 500, body: errorBody(500, "no responder configured") });
@@ -97,7 +87,6 @@ export class MockSayariServer {
         }
     }
 
-    /** Clears recorded requests and restores default responders. */
     reset(): void {
         this.requests.length = 0;
         this.tokenResponder = () => tokenResponse();
@@ -114,7 +103,7 @@ export class MockSayariServer {
         return this;
     }
 
-    /** Responds to API calls with the given responses in order; the last one repeats. */
+    /** The last response repeats once the sequence is exhausted. */
     onApiSequence(responses: MockResponse[]): this {
         if (responses.length === 0) {
             throw new Error("onApiSequence requires at least one response");
@@ -203,11 +192,7 @@ export class MockSayariServer {
     }
 }
 
-/**
- * Replaces global fetch with a wrapper that refuses any host other than the
- * local mock server, so a mis-wired client can never reach the real API.
- * Returns a function that restores the original fetch.
- */
+/** Refuses any host but the local mock server, so a mis-wired client never reaches the real API; returns a restore function. */
 export function installNetworkGuard(): () => void {
     const original = globalThis.fetch;
     const guarded: typeof fetch = async (input, init) => {

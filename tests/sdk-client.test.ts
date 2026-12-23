@@ -1,12 +1,3 @@
-/**
- * Client-level behaviour of the hand-written SayariClient wrapper and the
- * shared request pipeline it inherits: exports, lazy resource clients, OAuth
- * token acquisition and refresh, environment/baseUrl routing, request options,
- * retries with backoff, timeouts, aborts and transport/non-JSON failures.
- *
- * Runs entirely against a local mock server (or a fetch spy for timing-
- * sensitive retry tests). No Sayari credentials are used.
- */
 import { Sayari, SayariClient, SayariEnvironment, SayariError, SayariTimeoutError } from "../src";
 import { SayariClient as FernClient } from "../src/Client";
 import { ParseError } from "../src/core/schemas/builders/schema-utils/ParseError";
@@ -323,10 +314,7 @@ describe("request options", () => {
     });
 
     test("an exceeded timeoutInSeconds aborts the request (surfaces as SayariError, not SayariTimeoutError)", async () => {
-        // Known SDK behaviour on Node 18+: the timeout aborts with the string reason
-        // "timeout", native fetch rejects with that string (not an AbortError), so the
-        // fetcher reports reason "unknown" and the client throws a plain SayariError
-        // whose message is the JSON-encoded reason. SayariTimeoutError is unreachable.
+        // Native fetch rejects with the string abort reason "timeout", not an AbortError, so the fetcher reports "unknown".
         server.onApi(() => ({ status: 200, body: USAGE_RAW, delayMs: 1000 }));
         const started = Date.now();
 
@@ -378,9 +366,7 @@ describe("request options", () => {
     });
 
     test("leaves the request-timeout timer armed after a failed request (known SDK defect)", async () => {
-        // makeRequest clears its timeout only after fetch resolves. On a transport
-        // failure the 60s timer stays pending, which can keep a short-lived Node
-        // process alive for up to a minute after the error has been thrown.
+        // makeRequest clears its timeout only after fetch resolves, so a transport failure leaves the 60s timer pending.
         server.onApi(() => ({ status: 200, body: USAGE_RAW }));
         const client = newClient();
         await client.info.getUsage(); // warm the token so only the API call runs below
@@ -409,8 +395,7 @@ describe("non-JSON and transport failures", () => {
     });
 
     test("a non-JSON error body is wrapped by the fetcher and attached to the typed error", async () => {
-        // getResponseBody wraps unparseable text as a "non-json" descriptor and returns it
-        // as the body, so clients map it by status code rather than via their non-json branch.
+        // getResponseBody returns unparseable text as a "non-json" descriptor, so clients map it by status code.
         server.onApi(() => ({ status: 401, body: "<html>denied</html>" }));
         const error = await newClient()
             .info.getUsage({}, { maxRetries: 0 })

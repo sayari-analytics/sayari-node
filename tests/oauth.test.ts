@@ -1,7 +1,6 @@
 import { SayariClient } from "../src/index";
 import { describeLive, liveCredentials } from "./helpers/liveCredentials";
 
-// Live suite: skipped unless CLIENT_ID and CLIENT_SECRET are set (see helpers/liveCredentials).
 describeLive("OAuth (live API)", () => {
     let client: SayariClient;
 

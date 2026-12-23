@@ -1,9 +1,3 @@
-/**
- * Core runtime helpers shared by every request: auth header helpers, header
- * lookup, request/response body handling for each response type, runtime
- * detection, fetch selection, and the stream wrappers used for streaming
- * responses on each runtime.
- */
 import { PassThrough, Readable, Writable } from "stream";
 import { BasicAuth } from "../src/core/auth/BasicAuth";
 import { BearerToken } from "../src/core/auth/BearerToken";
@@ -34,7 +28,7 @@ describe("auth helpers", () => {
     test("BasicAuth round-trips username and password", () => {
         const header = BasicAuth.toAuthorizationHeader({ username: "user", password: "p:ss" });
         expect(header).toBe(`Basic ${Buffer.from("user:p:ss").toString("base64")}`);
-        // split(":", 2) keeps only the first two segments.
+        // The decoder splits on ":" with a limit of 2, so a password containing ":" is truncated.
         expect(BasicAuth.fromAuthorizationHeader(header!)).toEqual({ username: "user", password: "p" });
         expect(BasicAuth.fromAuthorizationHeader(`basic ${Buffer.from("a:b").toString("base64")}`)).toEqual({
             username: "a",
@@ -178,8 +172,6 @@ describe("chooseStreamWrapper", () => {
     });
 });
 
-// Both web-stream wrappers share one contract; type them through a common
-// constructor signature so the shared tests can pass one wrapper to another.
 type WebStreamWrapperCtor = new (stream: ReadableStream<Uint8Array>) => Node18UniversalStreamWrapper<Uint8Array>;
 const WEB_STREAM_WRAPPERS: [string, WebStreamWrapperCtor][] = [
     ["Node18UniversalStreamWrapper", Node18UniversalStreamWrapper],
@@ -225,7 +217,7 @@ describe.each(WEB_STREAM_WRAPPERS)("%s", (_name, Wrapper) => {
         await tick();
         expect(resolved).toBe(false);
         w.resume();
-        w.resume(); // no-op when not paused
+        w.resume(); // resuming an already-flowing wrapper must be a no-op
         expect(new TextDecoder().decode(await pending)).toBe("a");
         expect(w.isPaused).toBe(false);
         expect(events).toEqual(["pause", "resume"]);
@@ -256,7 +248,7 @@ describe.each(WEB_STREAM_WRAPPERS)("%s", (_name, Wrapper) => {
 
     test("destroy() emits error when cancelling fails", async () => {
         const w = new Wrapper(webStream([]));
-        // Cancelling a reader whose lock was released rejects.
+        // Releasing the reader lock makes the cancel() inside destroy() reject.
         (w as unknown as { reader: ReadableStreamDefaultReader }).reader.releaseLock();
         let closed = false;
         w.on("close", () => (closed = true));
@@ -305,8 +297,7 @@ describe.each(WEB_STREAM_WRAPPERS)("%s", (_name, Wrapper) => {
     });
 
     test("unpipe() does not detach an active pipe (listeners are fresh closures)", async () => {
-        // Known Fern runtime limitation: unpipe() calls off() with new function
-        // instances, so the forwarding listeners registered by pipe() stay attached.
+        // unpipe() passes fresh closures to off(), so the listeners pipe() registered are never removed.
         const src = new Wrapper(webStream(["k"]));
         const dest = new Wrapper(webStream([]));
         const data: string[] = [];
@@ -364,8 +355,7 @@ describe("NodePre18StreamWrapper", () => {
     });
 
     test("setEncoding() with a non-UTF-8 encoding double-decodes (known Fern runtime bug)", async () => {
-        // text() decodes chunks with the stream encoding, re-encodes them as UTF-8 via
-        // TextEncoder, then decodes that with the declared encoding again.
+        // text() decodes with the stream encoding, re-encodes as UTF-8, then decodes with that encoding again.
         const w = new NodePre18StreamWrapper(Readable.from([Buffer.from([0xe9])]) as never);
         w.setEncoding("latin1");
         expect(await w.text()).toBe("\u00c3\u00a9");

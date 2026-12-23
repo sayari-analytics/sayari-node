@@ -4,8 +4,7 @@ import { describeLive, liveCredentials } from "./helpers/liveCredentials";
 // 5 min timeout
 const longTimeout = 300000
 
-// Live suite: skipped unless CLIENT_ID and CLIENT_SECRET are set (see helpers/liveCredentials).
-// The client is only constructed when credentials exist, so nothing is sent otherwise.
+// Skipped unless CLIENT_ID and CLIENT_SECRET are set; the client is only built inside the live suite.
 let client: SayariClient;
 
 describeLive("SDK (live API)", () => {

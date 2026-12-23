@@ -1,17 +1,3 @@
-/**
- * Table-driven contract sweep over every public endpoint method of every
- * Fern-generated resource client, against a local mock server.
- *
- * For each endpoint it verifies:
- *  - the HTTP verb and path the method sends, with bearer auth and SDK headers;
- *  - that a malformed success payload is rejected by response validation;
- *  - that every status the API definition documents maps to its typed error,
- *    carrying the status code and the parsed body;
- *  - that an undocumented status falls back to a plain SayariError;
- *  - that a dropped connection surfaces as a SayariError;
- *  - that a fetch AbortError (how node-fetch reports timeouts) becomes a
- *    SayariTimeoutError naming the verb and path.
- */
 import { Sayari, SayariClient, SayariError, SayariTimeoutError } from "../src";
 import { ParseError } from "../src/core/schemas/builders/schema-utils/ParseError";
 import { ENDPOINTS, EndpointCase } from "./fixtures/endpoints";
@@ -51,7 +37,6 @@ function label(e: EndpointCase): string {
     return `${e.resource}.${e.method}`;
 }
 
-/** Resources whose public methods hit the API; `auth` is called with the token provider bypassed. */
 function resourceInstance(c: SayariClient, resource: string): object {
     return (c as unknown as Record<string, object>)[resource];
 }
@@ -188,8 +173,7 @@ describe.each(ENDPOINTS.map((e) => [label(e), e] as const))("%s", (_name, endpoi
             endpoint.invoke(client, NO_RETRY).catch((e: unknown) => e),
         );
 
-        // The exact message depends on the realm the fetch TypeError comes from (see
-        // sdk-client.test.ts for message propagation); here we pin the error type.
+        // The message depends on which realm the fetch TypeError comes from, so only the error type is pinned.
         expect((error as object).constructor).toBe(SayariError);
         expect((error as SayariError).statusCode).toBeUndefined();
         expect((error as SayariError).body).toBeUndefined();
